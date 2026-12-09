@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ page_title or 'Acuity AI Dashboard' }} — Acuity Software Services Pvt. Ltd.</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/acuity.css') }}">
+</head>
+<body>
+<div class="layout">
+  <aside id="sidebar" class="sidebar">
+    <div class="brand">
+      <div class="brand-title">Acuity AI Agent</div>
+      <div class="brand-sub">Acuity Software Services Pvt. Ltd.</div>
+    </div>
+    <ul class="nav-list">
+      <li><a href="{{ url_for('overview') }}" class="{{ 'active' if current_path == '/' else '' }}">1. Overview</a></li>
+      <li><a href="{{ url_for('leads_today') }}" class="{{ 'active' if current_path == '/leads/today' else '' }}">2. Today's Leads</a></li>
+      <li><a href="{{ url_for('leads_all') }}" class="{{ 'active' if current_path == '/leads' else '' }}">3. All Restaurant Leads</a></li>
+      <li><a href="{{ url_for('contacts_directory') }}" class="{{ 'active' if current_path == '/contacts' else '' }}">4. Owner & Contact Directory</a></li>
+      <li><a href="{{ url_for('leads_hot') }}" class="{{ 'active' if current_path == '/leads/hot' else '' }}">5. Hot Leads</a></li>
+      <li><a href="{{ url_for('audits_view') }}" class="{{ 'active' if current_path == '/audits' else '' }}">6. Digital Audits</a></li>
+      <li><a href="{{ url_for('opportunities_view') }}" class="{{ 'active' if current_path == '/opportunities' else '' }}">7. Sales Opportunities</a></li>
+      <li><a href="{{ url_for('competitors_view') }}" class="{{ 'active' if current_path == '/competitors' else '' }}">8. Competitor Intelligence</a></li>
+      <li><a href="{{ url_for('pitches_view') }}" class="{{ 'active' if current_path == '/pitches' else '' }}">9. Sales Pitch Generator</a></li>
+      <li><a href="{{ url_for('coverage_view') }}" class="{{ 'active' if current_path == '/coverage' else '' }}">10. Area Coverage</a></li>
+      <li><a href="{{ url_for('reports_view') }}" class="{{ 'active' if current_path == '/reports' else '' }}">11. Excel Reports</a></li>
+      <li><a href="{{ url_for('email_view') }}" class="{{ 'active' if current_path == '/email' else '' }}">12. Email Delivery</a></li>
+      <li><a href="{{ url_for('jobs_view') }}" class="{{ 'active' if current_path == '/jobs' else '' }}">13. Research Jobs</a></li>
+      <li><a href="{{ url_for('activity_view') }}" class="{{ 'active' if current_path == '/activity' else '' }}">14. Agent Activity</a></li>
+      <li><a href="{{ url_for('health_view') }}" class="{{ 'active' if current_path == '/health' else '' }}">15. System Health</a></li>
+      <li><a href="{{ url_for('settings_view') }}" class="{{ 'active' if current_path == '/settings' else '' }}">16. Settings</a></li>
+    </ul>
+    <div style="padding:10px;border-top:1px solid #1e293b;font-size:11px;color:#94a3b8;">
+      AI: Antigravity CLI<br>
+      Scheduler: {{ 'PAUSED' if scheduler_paused else 'ACTIVE (09:00 IST)' }}
+    </div>
+  </aside>
+
+  <div class="main-wrap">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button type="button" class="btn btn-sm menu-toggle" onclick="toggleSidebar()">Menu</button>
+        <h1 class="topbar-title">{{ page_title or 'Dashboard' }}</h1>
+        {% if job_running %}
+          <span class="badge badge-info">Research Running</span>
+        {% endif %}
+      </div>
+      <div class="topbar-actions">
+        <button type="button" class="btn btn-sm" onclick="toggleTheme()">Theme</button>
+        <a href="{{ url_for('jobs_view') }}" class="btn btn-sm btn-primary">Run Controls</a>
+        <form method="post" action="{{ url_for('logout') }}" style="margin:0;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button type="submit" class="btn btn-sm">Sign Out</button>
+        </form>
+      </div>
+    </header>
+
+    <main class="content">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for cat, msg in messages %}
+          <div class="flash flash-{{ 'err' if cat == 'err' else ('info' if cat == 'info' else 'ok') }}">{{ msg }}</div>
+        {% endfor %}
+      {% endwith %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+<script src="{{ url_for('static', filename='js/acuity.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

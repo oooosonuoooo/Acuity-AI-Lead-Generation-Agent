@@ -1,0 +1,52 @@
+# Secrets, credentials, and auth tokens
+.env
+.env.*
+!.env.example
+config/settings.yaml
+config/gmail_credentials.json
+config/gmail_token.json
+config/*secret*
+config/*token*
+config/*credentials*
+*antigravity-oauth*
+*.pem
+*.key
+
+# Runtime databases and sandboxes
+data/*.db
+data/*.db-wal
+data/*.db-shm
+data/*.sqlite*
+data/*.pid
+data/*.lock
+data/research_sandbox/
+data/exports/
+
+# Generated reports and backups (real business lead data must never be committed)
+reports/daily/*.xlsx
+reports/master/*.xlsx
+reports/*.xlsx
+backups/*.tar.gz
+backups/*.db
+backups/*.zip
+logs/*.log
+logs/*.jsonl
+logs/*.json
+logs/web/
+logs/scheduler/
+services/
+
+# Python and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.coverage
+htmlcov/
+*.egg-info/
+dist/
+build/
+.DS_Store
+Thumbs.db

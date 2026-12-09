@@ -1,0 +1,54 @@
+# Copy to config/settings.yaml to override defaults (do not commit settings.yaml)
+app:
+  name: "Acuity AI — Restaurant Intelligence & Lead Generation Agent"
+  company: "Acuity Software Services Pvt. Ltd."
+  timezone: "Asia/Kolkata"
+  database_path: "data/acuity_leads.db"
+  sandbox_dir: "data/research_sandbox"
+  reports_daily_dir: "reports/daily"
+  reports_master_dir: "reports/master"
+  logs_dir: "logs"
+  backups_dir: "backups"
+
+ai:
+  engine: "antigravity_cli"
+  executable: "/usr/local/bin/agy"
+  model: "gemini-4-hydrogen-low"
+  reasoning_effort: ""
+  timeout_seconds: 180
+  max_retries: 2
+  concurrency: 1
+  max_requests_per_run: 12
+  batch_size: 6
+  restrict_runtime_tools: true
+
+research:
+  min_daily_leads: 20
+  target_candidates_per_locality: 35
+  http_timeout_seconds: 12
+  user_agent: "AcuityResearchBot/1.0 (+https://acuitysoftwareservices.com)"
+  respect_robots_txt: true
+  enable_osm_discovery: true
+
+scheduler:
+  enabled: true
+  hour: 9
+  minute: 0
+  catchup_missed_runs: true
+  catchup_grace_hours: 18
+  heartbeat_interval_seconds: 60
+
+web:
+  host: "127.0.0.1"
+  port: 8080
+  allow_lan: false
+  rate_limit_per_minute: 60
+  session_timeout_minutes: 480
+
+email:
+  recipient: "sales@acuitysoftwareservices.com"
+  allowed_recipients:
+    - "sales@acuitysoftwareservices.com"
+  credentials_file: "config/gmail_credentials.json"
+  token_file: "config/gmail_token.json"
+  max_attachment_mb: 20

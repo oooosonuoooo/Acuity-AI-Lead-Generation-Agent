@@ -1,0 +1,189 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="grid grid-2" style="margin-bottom:14px;">
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;">
+      <div>
+        <div class="card-title">{{ d.lead_id }} — Identity & Verification</div>
+        <h2 style="margin:0 0 6px;">{{ d.restaurant_name }}</h2>
+        <div style="font-size:13px;color:var(--text-muted);">
+          {{ d.business_category }} {% if d.cuisine %}· {{ d.cuisine }}{% endif %} · {{ d.locality_name }}
+        </div>
+      </div>
+      {% if d.score %}
+        {% set p = d.score.lead_priority %}
+        <div style="text-align:right;">
+          <div style="font-size:24px;font-weight:700;">{{ d.score.total_score }}/100</div>
+          <span class="badge {{ 'badge-hot' if p == 'HOT' else ('badge-warm' if p == 'WARM' else ('badge-potential' if p == 'POTENTIAL' else 'badge-low')) }}">{{ p }}</span>
+        </div>
+      {% endif %}
+    </div>
+    <p style="font-size:13px;margin:10px 0;">
+      <strong>Address:</strong> {{ d.full_address or d.locality_name }} {{ d.pin_code or '' }}<br>
+      <strong>Operational Status:</strong> {{ d.operational_status }} | <strong>Verification:</strong> {{ d.verification_status }}<br>
+      <strong>Google Rating:</strong> {{ d.google_rating or 'N/A' }} ({{ d.review_count or 0 }} reviews)
+    </p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      {% if safe_website %}<a class="btn btn-sm" href="{{ safe_website }}" target="_blank" rel="noopener noreferrer">Open Website</a>{% endif %}
+      {% if safe_maps %}<a class="btn btn-sm" href="{{ safe_maps }}" target="_blank" rel="noopener noreferrer">Open Google Maps</a>{% endif %}
+      <a class="btn btn-sm" href="{{ url_for('download_single_lead_brief', restaurant_id=d.restaurant_id) }}">Download Report</a>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Lead Score Breakdown (Deterministic)</div>
+    {% if d.score %}
+    <table style="font-size:12px;">
+      <tr><td>Verified Owner / Decision-Maker (15)</td><td><strong>{{ d.score.owner_identity_pts }}</strong></td></tr>
+      <tr><td>Direct Decision-Maker Contact (20)</td><td><strong>{{ d.score.direct_owner_contact_pts }}</strong></td></tr>
+      <tr><td>Restaurant Contact & Location (10)</td><td><strong>{{ d.score.verified_restaurant_contact_pts }}</strong></td></tr>
+      <tr><td>Website / Digital Journey Opportunity (20)</td><td><strong>{{ d.score.website_digital_opportunity_pts }}</strong></td></tr>
+      <tr><td>Potential ERP / CRM / POS / Automation (15)</td><td><strong>{{ d.score.erp_crm_pos_automation_pts }}</strong></td></tr>
+      <tr><td>Recent Opening / Expansion (10)</td><td><strong>{{ d.score.recent_opening_expansion_pts }}</strong></td></tr>
+      <tr><td>Other Digital Growth Opportunities (10)</td><td><strong>{{ d.score.other_growth_opportunities_pts }}</strong></td></tr>
+    </table>
+    {% else %}
+      <div class="empty-state">No score calculated yet.</div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="grid grid-2" style="margin-bottom:14px;">
+  <div class="card">
+    <div class="card-title">Owners & Decision-Makers</div>
+    {% for o in d.owners %}
+      <div style="padding:8px 0;border-bottom:1px solid var(--border);">
+        <strong>{{ o.full_name }}</strong> ({{ o.designation or 'Owner' }}) — <span class="badge badge-info">{{ o.verification_status }}</span><br>
+        {% if o.direct_business_phone %}Direct Phone: <code>{{ o.direct_business_phone }}</code><br>{% endif %}
+        {% if o.public_business_email %}Email: <code>{{ o.public_business_email }}</code><br>{% endif %}
+        <span style="font-size:12px;color:var(--text-muted);">{{ o.ownership_evidence or o.contact_attribution_evidence }}</span>
+      </div>
+    {% else %}
+      <p style="color:var(--text-muted);">No verified owner identity published; qualified via general business contact.</p>
+    {% endfor %}
+
+    <div class="card-title" style="margin-top:14px;">Verified Contacts & Channels</div>
+    {% for c in d.contacts %}
+      <div style="padding:6px 0;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <div>
+          <strong>{{ 'Direct Owner' if c.is_direct_owner else c.contact_purpose }}</strong>:
+          <span id="cphone-{{ loop.index }}">{{ c.normalized_phone or c.raw_phone or c.email_address }}</span>
+          {% if c.suppressed %}<span class="badge badge-err">SUPPRESSED</span>{% endif %}
+          {% if c.whatsapp_advertised and not c.suppressed %}<span class="badge badge-ok">WhatsApp Advertised</span>{% endif %}
+          {% if c.email_address and c.normalized_phone %}
+            <div>Email: <span id="cemail-{{ loop.index }}">{{ c.email_address }}</span></div>
+          {% endif %}
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          {% if not c.suppressed and (c.normalized_phone or c.raw_phone) %}
+            <button type="button" class="btn btn-sm" onclick="copyText('cphone-{{ loop.index }}', this)">Copy Phone</button>
+          {% endif %}
+          {% if not c.suppressed and c.email_address %}
+            <button type="button" class="btn btn-sm" onclick="copyText('cemail-{{ loop.index }}', this)">Copy Email</button>
+          {% endif %}
+          {% if not c.suppressed %}
+          <form method="post" action="{{ url_for('suppress_lead_contact', restaurant_id=d.restaurant_id) }}" style="margin:0;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="contact_value" value="{{ c.normalized_phone or c.email_address or c.raw_phone }}">
+            <input type="hidden" name="contact_type" value="{{ 'phone' if c.normalized_phone else 'email' }}">
+            <button type="submit" class="btn btn-sm btn-danger">Suppress</button>
+          </form>
+          {% endif %}
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+
+  <div class="card">
+    <div class="card-title">Sales Follow-up & Review</div>
+    <form method="post" action="{{ url_for('update_lead_followup', restaurant_id=d.restaurant_id) }}" style="display:flex;flex-direction:column;gap:8px;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label style="font-size:12px;">Follow-up Status
+        <select name="sales_followup_status" style="width:100%;">
+          {% for st in ['NEW', 'REVIEWED', 'OUTREACH_INITIATED', 'MEETING_SCHEDULED', 'PROPOSAL_SENT', 'WON', 'NOT_INTERESTED'] %}
+            <option value="{{ st }}" {{ 'selected' if d.sales_followup_status == st else '' }}>{{ st }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label style="font-size:12px;">Assigned Sales Representative
+        <input type="text" name="assigned_to" value="{{ d.assigned_to or '' }}" placeholder="e.g. Sales Executive" style="width:100%;">
+      </label>
+      <label style="font-size:12px;">Internal Sales Notes
+        <textarea name="internal_notes">{{ d.internal_notes or '' }}</textarea>
+      </label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="submit" class="btn btn-primary">Save Follow-up</button>
+        <button type="submit" name="reviewed_by_sales" value="1" class="btn btn-success">Mark as Reviewed</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% if d.sales_message %}
+<div class="card" style="margin-bottom:14px;">
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+    <div class="card-title" style="margin:0;">Personalized Sales Drafts (Human Review Required Before Sending)</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      {% if mailto_link %}<a class="btn btn-sm btn-primary" href="{{ mailto_link }}">Open Email Draft</a>{% endif %}
+      {% if wa_link %}<a class="btn btn-sm btn-success" href="{{ wa_link }}" target="_blank" rel="noopener noreferrer">Open WhatsApp Draft</a>{% endif %}
+    </div>
+  </div>
+  <form method="post" action="{{ url_for('update_sales_draft', restaurant_id=d.restaurant_id) }}" style="display:flex;flex-direction:column;gap:10px;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div>
+      <div style="display:flex;justify-content:space-between;margin-bottom:4px;"><strong>Email Subject</strong><button type="button" class="btn btn-sm" onclick="copyText('draft-subj', this)">Copy Subject</button></div>
+      <input id="draft-subj" type="text" name="email_subject" value="{{ d.sales_message.email_subject }}" style="width:100%;">
+    </div>
+    <div>
+      <div style="display:flex;justify-content:space-between;margin-bottom:4px;"><strong>Email Body</strong><button type="button" class="btn btn-sm" onclick="copyText('draft-email', this)">Copy Email</button></div>
+      <textarea id="draft-email" name="email_body" style="min-height:130px;">{{ d.sales_message.email_body }}</textarea>
+    </div>
+    <div>
+      <div style="display:flex;justify-content:space-between;margin-bottom:4px;"><strong>WhatsApp Draft</strong><button type="button" class="btn btn-sm" onclick="copyText('draft-wa', this)">Copy WhatsApp</button></div>
+      <textarea id="draft-wa" name="whatsapp_draft">{{ d.sales_message.whatsapp_draft }}</textarea>
+    </div>
+    <div>
+      <div style="display:flex;justify-content:space-between;margin-bottom:4px;"><strong>Cold-Calling Script</strong><button type="button" class="btn btn-sm" onclick="copyText('draft-call', this)">Copy Script</button></div>
+      <textarea id="draft-call" name="cold_call_script">{{ d.sales_message.cold_call_script }}</textarea>
+    </div>
+    <div style="font-size:13px;background:var(--surface-alt);padding:10px;border-radius:6px;">
+      <strong>Observed Opportunity:</strong> {{ d.sales_message.observed_opportunity }}<br>
+      <strong>Proposed Initial Solution:</strong> {{ d.sales_message.proposed_solution }}<br>
+      <strong>First Meeting Agenda:</strong> {{ d.sales_message.meeting_agenda }}<br>
+      <strong>Follow-up Strategy:</strong> {{ d.sales_message.followup_strategy }}
+    </div>
+    <div><button type="submit" class="btn btn-primary">Save Edited Drafts</button></div>
+  </form>
+</div>
+{% endif %}
+
+<div class="grid grid-2">
+  <div class="card">
+    <div class="card-title">Digital Audit Findings</div>
+    {% for a in d.audits %}
+      <div style="padding:7px 0;border-bottom:1px solid var(--border);font-size:13px;">
+        <span class="badge badge-info">{{ a.finding_category }}</span> <strong>{{ a.observed_finding }}</strong>
+        <div style="color:var(--text-muted);font-size:12px;">{{ a.recommended_improvement }}</div>
+      </div>
+    {% else %}
+      <div class="empty-state">No digital audit findings recorded.</div>
+    {% endfor %}
+  </div>
+  <div class="card">
+    <div class="card-title">Supporting Sources & Competitor Comparisons</div>
+    {% for ev in d.evidence %}
+      <div style="padding:6px 0;border-bottom:1px solid var(--border);font-size:12px;">
+        <strong>{{ ev.field_being_verified }}</strong> ({{ ev.verification_status }}): {{ ev.observed_value }}
+        {% if ev.original_source_url and ev.original_source_url.startswith('http') %}
+          — <a href="{{ ev.original_source_url }}" target="_blank" rel="noopener noreferrer">Open Source</a>
+        {% endif %}
+      </div>
+    {% endfor %}
+    {% for c in d.competitors %}
+      <div style="padding:6px 0;border-bottom:1px solid var(--border);font-size:12px;margin-top:6px;">
+        <strong>vs {{ c.competitor_name }}</strong> ({{ c.competitor_locality }}): {{ c.opportunity_gap }}
+      </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

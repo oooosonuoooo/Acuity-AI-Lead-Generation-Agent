@@ -1,0 +1,193 @@
+{% extends 'base.html' %}
+{% block content %}
+{% if section == 'reports' %}
+<div class="grid grid-2" style="margin-bottom:14px;">
+  <div class="card">
+    <div class="card-title">Master Cumulative Workbook</div>
+    {% if master_exists %}
+      <a class="btn btn-primary" href="{{ url_for('download_report', kind='master', filename=master_name) }}">Download {{ master_name }}</a>
+    {% else %}
+      <p style="color:var(--text-muted);">Master workbook will be generated on first completed run.</p>
+    {% endif %}
+    <form method="post" style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="action" value="regenerate">
+      <select name="run_id" required>
+        {% for r in runs %}<option value="{{ r.run_id }}">{{ r.run_date }} — {{ r.locality_name }} ({{ r.status }})</option>{% endfor %}
+      </select>
+      <button type="submit" class="btn">Regenerate Excel</button>
+    </form>
+  </div>
+  <div class="card">
+    <div class="card-title">Import Historical Excel Reports</div>
+    <form method="post" enctype="multipart/form-data" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="action" value="import_excel">
+      <input type="file" name="excel_file" accept=".xlsx" required>
+      <button type="submit" class="btn btn-primary">Import Workbook</button>
+    </form>
+  </div>
+</div>
+<div class="card">
+  <div class="card-title">Daily Excel Workbooks</div>
+  <ul>
+    {% for f in daily_files %}
+      <li style="margin:6px 0;"><a href="{{ url_for('download_report', kind='daily', filename=f) }}">{{ f }}</a></li>
+    {% else %}
+      <li class="empty-state">No daily workbooks generated yet.</li>
+    {% endfor %}
+  </ul>
+</div>
+
+{% elif section == 'email' %}
+<div class="card" style="margin-bottom:14px;">
+  <div class="card-title">Gmail OAuth Authorization Status</div>
+  <p><strong>Recipient:</strong> {{ recipient }} | <strong>State:</strong> <span class="badge {{ 'badge-ok' if auth_status.authorized else 'badge-warn' }}">{{ auth_status.state }}</span></p>
+  <p style="font-size:13px;color:var(--text-muted);">{{ auth_status.message }}</p>
+</div>
+<div class="table-wrap">
+  <table>
+    <thead><tr><th>Run ID</th><th>Recipient</th><th>Subject</th><th>State</th><th>Attempts</th><th>Gmail Message ID</th><th>Error</th><th>Action</th></tr></thead>
+    <tbody>
+      {% for r in rows %}
+      <tr>
+        <td>{{ r.run_id }}</td>
+        <td>{{ r.recipient_email }}</td>
+        <td>{{ r.subject }}</td>
+        <td><span class="badge {{ 'badge-ok' if r.delivery_state == 'DELIVERED' else 'badge-warn' }}">{{ r.delivery_state }}</span></td>
+        <td>{{ r.attempt_count }}</td>
+        <td><code>{{ r.gmail_message_id or '—' }}</code></td>
+        <td>{{ r.error_message or '' }}</td>
+        <td>
+          {% if r.delivery_state in ('PENDING', 'FAILED_RETRYABLE', 'AUTH_REQUIRED') %}
+          <form method="post" style="margin:0;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="run_id" value="{{ r.run_id }}">
+            <button type="submit" class="btn btn-sm btn-primary">Retry Send</button>
+          </form>
+          {% else %}—{% endif %}
+        </td>
+      </tr>
+      {% else %}<tr><td colspan="8" class="empty-state">No email delivery attempts recorded yet.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% elif section == 'jobs' %}
+<div class="grid grid-2" style="margin-bottom:14px;">
+  <div class="card">
+    <div class="card-title">Manual Research Trigger</div>
+    <form method="post" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="action" value="run_now">
+      <select name="locality">
+        <option value="">Next Scheduled Locality (Auto)</option>
+        {% for loc in localities %}<option value="{{ loc.name }}">{{ loc.rotation_position }}. {{ loc.name }} ({{ loc.coverage_status }})</option>{% endfor %}
+      </select>
+      <label style="font-size:12px;"><input type="checkbox" name="skip_email" value="1"> Skip Email</label>
+      <button type="submit" class="btn btn-primary">Run Research Now</button>
+    </form>
+  </div>
+  <div class="card">
+    <div class="card-title">Scheduler & Job Controls</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <form method="post" style="margin:0;"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="action" value="pause"><button type="submit" class="btn btn-warn">Pause Scheduler</button></form>
+      <form method="post" style="margin:0;"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="action" value="resume_sched"><button type="submit" class="btn btn-success">Resume Scheduler</button></form>
+      <form method="post" style="margin:0;"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="action" value="cancel"><button type="submit" class="btn btn-danger">Cancel Current Job</button></form>
+    </div>
+  </div>
+</div>
+<div class="table-wrap">
+  <table>
+    <thead><tr><th>Run ID</th><th>Date</th><th>Locality</th><th>Trigger</th><th>Status</th><th>Discovered</th><th>Qualified</th><th>Email</th><th>Resume</th></tr></thead>
+    <tbody>
+      {% for r in runs %}
+      <tr>
+        <td><code>{{ r.run_id }}</code></td>
+        <td>{{ r.run_date }}</td>
+        <td><strong>{{ r.locality_name }}</strong></td>
+        <td>{{ r.trigger_type }}</td>
+        <td><span class="badge {{ 'badge-ok' if r.status == 'COMPLETED' else ('badge-err' if r.status in ('FAILED','ERROR') else 'badge-warn') }}">{{ r.status }}</span></td>
+        <td>{{ r.total_candidates_discovered }}</td>
+        <td>{{ r.total_qualified_leads }}</td>
+        <td>{{ r.email_delivery_status }}</td>
+        <td>
+          {% if r.status in ('PAUSED', 'INTERRUPTED', 'FAILED') %}
+          <form method="post" style="margin:0;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="action" value="resume_run">
+            <input type="hidden" name="run_id" value="{{ r.run_id }}">
+            <button type="submit" class="btn btn-sm btn-primary">Resume</button>
+          </form>
+          {% else %}—{% endif %}
+        </td>
+      </tr>
+      {% else %}<tr><td colspan="9" class="empty-state">No research jobs executed yet.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% elif section == 'health' %}
+<div class="grid grid-2" style="margin-bottom:14px;">
+  <div class="card">
+    <div class="card-title">System Diagnostics</div>
+    <p style="font-size:13px;">
+      <strong>Database Integrity:</strong> {{ health.db_msg }}<br>
+      <strong>Antigravity CLI:</strong> {{ health.ai_msg }}<br>
+      <strong>Gmail OAuth:</strong> {{ health.gmail.state }}<br>
+      <strong>Scheduler:</strong> {{ health.scheduler_state }} (Heartbeat: {{ health.scheduler_heartbeat }})<br>
+      <strong>Storage Available:</strong> {{ health.free_gb }} GB / {{ health.total_gb }} GB<br>
+      <strong>LAN URL:</strong> <code>{{ health.lan_url }}</code>
+    </p>
+    <form method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="action" value="backup_db">
+      <button type="submit" class="btn btn-primary">Create Consistent SQLite Backup</button>
+    </form>
+  </div>
+  <div class="card">
+    <div class="card-title">Recent Heartbeat & Health Checks</div>
+    {% for c in checks %}
+      <div style="font-size:12px;padding:4px 0;border-bottom:1px solid var(--border);">{{ c.checked_at }} — <strong>{{ c.component }}</strong>: {{ c.status }}</div>
+    {% else %}<div class="empty-state">No health checks logged yet.</div>{% endfor %}
+  </div>
+</div>
+
+{% elif section == 'settings' %}
+<div class="card" style="margin-bottom:14px;">
+  <div class="card-title">Runtime & Quota Guardrails</div>
+  <form method="post" class="filter-bar">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="action" value="save_runtime">
+    <label>Min Daily Leads <input type="number" name="min_daily_leads" value="{{ runtime.min_daily_leads }}" style="width:90px;"></label>
+    <label>Concurrency (1-2) <input type="number" min="1" max="2" name="agy_concurrency" value="{{ runtime.agy_concurrency }}" style="width:80px;"></label>
+    <label>Max AI Calls / Run <input type="number" min="1" max="30" name="agy_max_requests_per_run" value="{{ runtime.agy_max_requests_per_run }}" style="width:90px;"></label>
+    <button type="submit" class="btn btn-primary">Save Settings</button>
+  </form>
+</div>
+<div class="card">
+  <div class="card-title">Acuity Approved Service Catalogue (config/services.yaml)</div>
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="action" value="save_services">
+    <div class="grid grid-2">
+      {% for cat_key, cat_obj in catalogue.get('categories', {}).items() %}
+      <div class="card">
+        <h3 style="margin:0 0 8px;font-size:14px;">{{ cat_obj.label }}</h3>
+        {% for svc in cat_obj.services %}
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px solid var(--border);font-size:12px;">
+          <span>{{ svc.name }}</span>
+          <span style="display:flex;gap:10px;">
+            <label><input type="checkbox" name="enabled_services" value="{{ svc.id }}" {{ 'checked' if svc.enabled else '' }}> Enabled</label>
+            <label><input type="checkbox" name="confirmed_services" value="{{ svc.id }}" {{ 'checked' if svc.confirmed else '' }}> Confirmed</label>
+          </span>
+        </div>
+        {% endfor %}
+      </div>
+      {% endfor %}
+    </div>
+    <button type="submit" class="btn btn-primary" style="margin-top:12px;">Save Service Catalogue</button>
+  </form>
+</div>
+{% endif %}
+{% endblock %}

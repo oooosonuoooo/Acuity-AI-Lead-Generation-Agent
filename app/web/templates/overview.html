@@ -1,0 +1,105 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="grid grid-4" style="margin-bottom:14px;">
+  <div class="card">
+    <div class="card-title">Leads Collected Today</div>
+    <div class="kpi-val">{{ metrics.today_leads }}</div>
+    <div class="kpi-sub">Target: {{ target_min }} / day</div>
+    <div class="progress-track" style="margin-top:8px;">
+      <div class="progress-fill" style="width:{{ [100, ((metrics.today_leads * 100) // (target_min or 1))]|min }}%;"></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">Total Cumulative Leads</div>
+    <div class="kpi-val">{{ metrics.total_leads }}</div>
+    <div class="kpi-sub">Direct business numbers: {{ metrics.direct_business_numbers }}</div>
+  </div>
+  <div class="card">
+    <div class="card-title">Verified Owner Contacts</div>
+    <div class="kpi-val">{{ metrics.verified_owners }}</div>
+    <div class="kpi-sub">Direct owner phones: {{ metrics.direct_owner_numbers }}</div>
+  </div>
+  <div class="card">
+    <div class="card-title">Lead Priority Tiers</div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
+      <span class="badge badge-hot">HOT: {{ metrics.hot_leads }}</span>
+      <span class="badge badge-warm">WARM: {{ metrics.warm_leads }}</span>
+      <span class="badge badge-potential">POTENTIAL: {{ metrics.potential_leads }}</span>
+    </div>
+    <div class="kpi-sub" style="margin-top:8px;">Low Priority: {{ metrics.low_priority_leads }}</div>
+  </div>
+</div>
+
+<div class="grid grid-4" style="margin-bottom:14px;">
+  <div class="card">
+    <div class="card-title">Locality Rotation</div>
+    <div class="kpi-val" style="font-size:20px;">{{ metrics.completed_localities }} / {{ metrics.total_localities }}</div>
+    <div class="kpi-sub">Current: {{ metrics.latest_run.locality_name if metrics.latest_run else 'Not run yet' }}</div>
+    <div class="kpi-sub">Next: <strong>{{ next_loc.name if next_loc else 'Sodepur' }}</strong></div>
+  </div>
+  <div class="card">
+    <div class="card-title">Scheduler (09:00 IST)</div>
+    <div class="kpi-val" style="font-size:18px;">{{ sched_state }}</div>
+    <div class="kpi-sub">Next run: {{ sched_next }}</div>
+  </div>
+  <div class="card">
+    <div class="card-title">Antigravity CLI Engine</div>
+    <div style="margin-top:4px;">
+      <span class="badge {{ 'badge-ok' if ai_ok else 'badge-err' }}">{{ 'AVAILABLE' if ai_ok else 'UNAVAILABLE' }}</span>
+    </div>
+    <div class="kpi-sub" style="margin-top:6px;">{{ ai_msg }}</div>
+  </div>
+  <div class="card">
+    <div class="card-title">Email Delivery & Errors</div>
+    <div style="margin-top:4px;">
+      {% set estate = metrics.email_latest.delivery_state if metrics.email_latest else 'PENDING' %}
+      <span class="badge {{ 'badge-ok' if estate == 'DELIVERED' else 'badge-warn' }}">{{ estate }}</span>
+    </div>
+    <div class="kpi-sub" style="margin-top:6px;">Failed/Paused runs: {{ metrics.error_runs }}</div>
+  </div>
+</div>
+
+{% if metrics.latest_run %}
+<div class="card" style="margin-bottom:14px;">
+  <div class="card-title">Latest Daily Execution Summary ({{ metrics.latest_run.run_id }})</div>
+  <div class="grid grid-4" style="font-size:13px;">
+    <div><strong>Locality:</strong> {{ metrics.latest_run.locality_name }}</div>
+    <div><strong>Date:</strong> {{ metrics.latest_run.run_date }}</div>
+    <div><strong>Discovered:</strong> {{ metrics.latest_run.total_candidates_discovered }}</div>
+    <div><strong>Qualified:</strong> {{ metrics.latest_run.total_qualified_leads }}</div>
+    <div><strong>Duplicates Excluded:</strong> {{ metrics.latest_run.duplicates_removed }}</div>
+    <div><strong>Excluded/Pending:</strong> {{ metrics.latest_run.excluded_count }} / {{ metrics.latest_run.pending_count }}</div>
+    <div><strong>Status:</strong> {{ metrics.latest_run.status }}</div>
+    <div><strong>Next Locality:</strong> {{ metrics.latest_run.next_locality_name or (next_loc.name if next_loc else '') }}</div>
+  </div>
+</div>
+{% endif %}
+
+<div class="grid grid-2">
+  <div class="card">
+    <div class="card-title">Daily Lead Collection Trends</div>
+    <div id="chart-trends" class="chart-box"></div>
+  </div>
+  <div class="card">
+    <div class="card-title">Lead Priority Distribution</div>
+    <div id="chart-priority" class="chart-box"></div>
+  </div>
+  <div class="card">
+    <div class="card-title">Service Opportunity Distribution</div>
+    <div id="chart-opps" class="chart-box"></div>
+  </div>
+  <div class="card">
+    <div class="card-title">Verification & Qualification Funnel</div>
+    <div id="chart-owners" class="chart-box"></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+renderBarSvg("chart-trends", {{ trend_chart_json|safe }});
+renderBarSvg("chart-priority", {{ prio_chart_json|safe }});
+renderBarSvg("chart-opps", {{ opp_chart_json|safe }});
+renderBarSvg("chart-owners", {{ owner_chart_json|safe }});
+</script>
+{% endblock %}

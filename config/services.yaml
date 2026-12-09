@@ -1,0 +1,240 @@
+# Acuity Software Services Pvt. Ltd. — Service Catalogue Configuration
+# Each service tracks `enabled` (active for recommendation) and `confirmed` (approved for firm claims).
+# Unconfirmed services are marked as potential proposals requiring internal approval.
+
+company:
+  name: "Acuity Software Services Pvt. Ltd."
+  report_recipient: "sales@acuitysoftwareservices.com"
+  disclaimer: "Do not invent pricing, guarantees, client rosters, or delivery timelines."
+
+categories:
+  website_and_app_development:
+    label: "Website & Application Development"
+    services:
+      - id: restaurant_websites
+        name: "Restaurant Websites"
+        enabled: true
+        confirmed: true
+        description: "Modern responsive restaurant website with clear branding, hours, location map, and contact conversion."
+      - id: website_redesign
+        name: "Website Redesign"
+        enabled: true
+        confirmed: true
+        description: "Upgrade slow, broken, or non-mobile-friendly websites into fast conversion-focused experiences."
+      - id: mobile_applications
+        name: "Mobile Applications"
+        enabled: true
+        confirmed: false
+        description: "Customer-facing iOS/Android ordering or loyalty app (potential proposal requiring internal approval)."
+      - id: digital_menus
+        name: "Digital Menus"
+        enabled: true
+        confirmed: true
+        description: "Searchable, mobile-optimized web menu replacing static image or PDF menus."
+      - id: qr_code_menus
+        name: "QR-Code Menus"
+        enabled: true
+        confirmed: true
+        description: "Tabletop QR menu experience linked directly to live categorized menus."
+      - id: direct_online_ordering
+        name: "Direct Online Ordering"
+        enabled: true
+        confirmed: true
+        description: "Commission-free direct takeaway/delivery ordering channel complementing aggregators."
+      - id: table_reservations
+        name: "Table Reservations"
+        enabled: true
+        confirmed: true
+        description: "Online table booking flow reducing phone friction during peak hours."
+      - id: event_booking
+        name: "Event & Party Booking"
+        enabled: true
+        confirmed: true
+        description: "Dedicated enquiry and package booking workflow for private dining, banquets, and catering."
+      - id: payment_integration
+        name: "Payment Integration"
+        enabled: true
+        confirmed: true
+        description: "UPI, cards, and netbanking checkout integration for direct orders and booking deposits."
+      - id: customer_portals
+        name: "Customer Portals"
+        enabled: true
+        confirmed: false
+        description: "Customer order history, saved addresses, and membership portal."
+
+  business_management_software:
+    label: "Business Management Software"
+    services:
+      - id: restaurant_erp
+        name: "Restaurant ERP"
+        enabled: true
+        confirmed: true
+        description: "Unified back-office operations system covering billing, procurement, stock, and outlet reporting."
+      - id: pos
+        name: "POS (Point of Sale)"
+        enabled: true
+        confirmed: true
+        description: "Fast counter and table-side POS workflow for dine-in, takeaway, and delivery."
+      - id: billing_software
+        name: "Billing Software"
+        enabled: true
+        confirmed: true
+        description: "GST-compliant restaurant billing and split-check management."
+      - id: inventory_management
+        name: "Inventory Management"
+        enabled: true
+        confirmed: true
+        description: "Recipe-level stock tracking, wastage monitoring, and reorder alerts."
+      - id: crm
+        name: "Restaurant CRM"
+        enabled: true
+        confirmed: true
+        description: "Customer database, visit history, preference tagging, and repeat-visit outreach."
+      - id: kitchen_order_management
+        name: "Kitchen Order Management (KOT / KDS)"
+        enabled: true
+        confirmed: true
+        description: "Digital KOT routing and kitchen display synchronization across dine-in and online orders."
+      - id: supplier_management
+        name: "Supplier Management"
+        enabled: true
+        confirmed: false
+        description: "Vendor directory, rate comparison, and supplier ledger tracking."
+      - id: purchase_management
+        name: "Purchase Management"
+        enabled: true
+        confirmed: false
+        description: "Purchase orders, GRN verification, and supplier invoice reconciliation."
+      - id: multi_outlet_management
+        name: "Multi-Outlet Management"
+        enabled: true
+        confirmed: true
+        description: "Centralized menu, pricing, inventory, and sales governance across multiple branches."
+      - id: employee_management
+        name: "Employee Management"
+        enabled: true
+        confirmed: false
+        description: "Staff shift scheduling, attendance, and role permissions."
+      - id: sales_accounting_integration
+        name: "Sales & Accounting Integration"
+        enabled: true
+        confirmed: false
+        description: "Automated daily sales summaries synchronized with accounting workflows."
+      - id: mis_dashboards
+        name: "MIS Dashboards"
+        enabled: true
+        confirmed: true
+        description: "Executive daily sales, item margin, channel mix, and outlet performance dashboards."
+
+  ai_and_workflow_automation:
+    label: "AI & Workflow Automation"
+    services:
+      - id: ai_customer_support_assistants
+        name: "AI Customer-Support Assistants"
+        enabled: true
+        confirmed: true
+        description: "24/7 automated enquiry assistant answering menu, hours, location, and booking questions."
+      - id: whatsapp_business_automation
+        name: "WhatsApp Business Automation"
+        enabled: true
+        confirmed: true
+        description: "Automated WhatsApp menu sharing, table enquiry routing, and order updates."
+      - id: automated_reservations
+        name: "Automated Reservations"
+        enabled: true
+        confirmed: true
+        description: "Instant booking confirmation, reminder notifications, and waitlist handling."
+      - id: automated_business_reports
+        name: "Automated Business Reports"
+        enabled: true
+        confirmed: true
+        description: "Scheduled daily sales, review, and operational digests for restaurant owners."
+      - id: customer_feedback_analysis
+        name: "Customer Feedback Analysis"
+        enabled: true
+        confirmed: true
+        description: "Structured sentiment and issue extraction from Google/aggregator reviews."
+      - id: customer_retention_automation
+        name: "Customer Retention Automation"
+        enabled: true
+        confirmed: true
+        description: "Automated win-back and special-occasion engagement workflows."
+      - id: loyalty_workflows
+        name: "Loyalty Workflows"
+        enabled: true
+        confirmed: true
+        description: "Points, repeat-diner rewards, and referral tracking across dine-in and direct orders."
+      - id: customer_enquiry_handling
+        name: "Customer Enquiry Handling"
+        enabled: true
+        confirmed: true
+        description: "Unified capture and routing of catering, party, and web/social enquiries."
+      - id: internal_workflow_automation
+        name: "Internal Workflow Automation"
+        enabled: true
+        confirmed: false
+        description: "Custom back-office task triggers and approval notifications."
+
+  digital_marketing_and_design:
+    label: "Digital Marketing & Design"
+    services:
+      - id: seo
+        name: "Search Engine Optimization (SEO)"
+        enabled: true
+        confirmed: true
+        description: "On-page, technical, and schema optimization for restaurant web visibility."
+      - id: google_business_profile_optimization
+        name: "Google Business Profile Optimization"
+        enabled: true
+        confirmed: true
+        description: "Complete GBP categories, menus, attributes, Q&A, photos, and local pack signals."
+      - id: local_seo
+        name: "Local SEO"
+        enabled: true
+        confirmed: true
+        description: "Locality-targeted search visibility across Greater Kolkata food queries."
+      - id: social_media_management
+        name: "Social Media Management"
+        enabled: true
+        confirmed: true
+        description: "Consistent Instagram and Facebook brand storytelling and local engagement."
+      - id: graphic_design
+        name: "Graphic Design"
+        enabled: true
+        confirmed: true
+        description: "Cohesive visual identity across print and digital touchpoints."
+      - id: digital_branding
+        name: "Digital Branding"
+        enabled: true
+        confirmed: true
+        description: "Unified brand typography, tone, and visual positioning."
+      - id: menu_design
+        name: "Menu Design"
+        enabled: true
+        confirmed: true
+        description: "High-converting physical and digital menu layouts."
+      - id: promotional_creatives
+        name: "Promotional Creatives"
+        enabled: true
+        confirmed: true
+        description: "Seasonal, festive, and combo campaign creatives."
+      - id: ai_image_generation
+        name: "AI Image Generation"
+        enabled: true
+        confirmed: false
+        description: "Custom campaign visual generation (potential proposal requiring internal approval)."
+      - id: ai_video_generation
+        name: "AI Video Generation"
+        enabled: true
+        confirmed: false
+        description: "Short-form promotional video reels (potential proposal requiring internal approval)."
+      - id: food_photography_enhancement
+        name: "Food Photography Enhancement"
+        enabled: true
+        confirmed: false
+        description: "Dish visual retouching for menus, websites, and delivery listings."
+      - id: customer_review_management
+        name: "Customer Review Management"
+        enabled: true
+        confirmed: true
+        description: "Systematic response workflows and service recovery tracking for public reviews."

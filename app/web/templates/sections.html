@@ -1,0 +1,141 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="table-wrap">
+{% if section == 'contacts' %}
+  <table>
+    <thead><tr><th>Lead ID</th><th>Restaurant</th><th>Locality</th><th>Owner / Contact</th><th>Purpose</th><th>Normalized Phone</th><th>Email</th><th>Status</th></tr></thead>
+    <tbody>
+      {% for r in rows %}
+      <tr>
+        <td>{{ r.lead_id }}</td>
+        <td><a href="{{ url_for('lead_detail', restaurant_id=r.restaurant_id) }}">{{ r.restaurant_name }}</a></td>
+        <td>{{ r.locality_name }}</td>
+        <td>{{ r.owner_name or '—' }}</td>
+        <td>{{ 'Direct Owner' if r.is_direct_owner else r.contact_purpose }}</td>
+        <td><code>{{ r.normalized_phone or '—' }}</code></td>
+        <td>{{ r.email_address or '—' }}</td>
+        <td>{% if r.suppressed %}<span class="badge badge-err">SUPPRESSED</span>{% else %}{{ r.verification_status }}{% endif %}</td>
+      </tr>
+      {% else %}<tr><td colspan="8" class="empty-state">No contacts recorded yet.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+
+{% elif section == 'audits' %}
+  <table>
+    <thead><tr><th>Lead ID</th><th>Restaurant</th><th>URL</th><th>Category</th><th>Observed Finding</th><th>Recommended Improvement</th></tr></thead>
+    <tbody>
+      {% for r in rows %}
+      <tr>
+        <td>{{ r.lead_id }}</td>
+        <td><a href="{{ url_for('lead_detail', restaurant_id=r.restaurant_id) }}">{{ r.restaurant_name }}</a></td>
+        <td>{% if r.target_url and r.target_url.startswith('http') %}<a href="{{ r.target_url }}" target="_blank" rel="noopener noreferrer">Link</a>{% else %}—{% endif %}</td>
+        <td><span class="badge badge-info">{{ r.finding_category }}</span></td>
+        <td>{{ r.observed_finding }}</td>
+        <td>{{ r.recommended_improvement }}</td>
+      </tr>
+      {% else %}<tr><td colspan="6" class="empty-state">No digital audits recorded yet.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+
+{% elif section == 'opportunities' %}
+  <table>
+    <thead><tr><th>Lead ID</th><th>Restaurant</th><th>Locality</th><th>Service</th><th>Category</th><th>Catalogue</th><th>Rationale</th></tr></thead>
+    <tbody>
+      {% for r in rows %}
+      <tr>
+        <td>{{ r.lead_id }}</td>
+        <td><a href="{{ url_for('lead_detail', restaurant_id=r.restaurant_id) }}">{{ r.restaurant_name }}</a></td>
+        <td>{{ r.locality_name }}</td>
+        <td><strong>{{ r.title }}</strong></td>
+        <td>{{ r.opportunity_type }}</td>
+        <td><span class="badge {{ 'badge-ok' if r.is_confirmed_service else 'badge-warn' }}">{{ 'CONFIRMED' if r.is_confirmed_service else 'APPROVAL_REQ' }}</span></td>
+        <td>{{ r.rationale }}</td>
+      </tr>
+      {% else %}<tr><td colspan="7" class="empty-state">No sales opportunities recorded yet.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+
+{% elif section == 'competitors' %}
+  <table>
+    <thead><tr><th>Target</th><th>Competitor</th><th>Locality</th><th>Dimension</th><th>Target vs Competitor</th><th>Opportunity Gap</th></tr></thead>
+    <tbody>
+      {% for r in rows %}
+      <tr>
+        <td><a href="{{ url_for('lead_detail', restaurant_id=r.target_restaurant_id) }}">{{ r.target_name }}</a></td>
+        <td><strong>{{ r.competitor_name }}</strong> ({{ r.google_rating or 'N/A' }})</td>
+        <td>{{ r.competitor_locality }}</td>
+        <td>{{ r.dimension }}</td>
+        <td>{{ r.target_observation }} vs {{ r.competitor_observation }}</td>
+        <td>{{ r.opportunity_gap }}</td>
+      </tr>
+      {% else %}<tr><td colspan="6" class="empty-state">No competitor comparisons recorded yet.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+
+{% elif section == 'pitches' %}
+  <table>
+    <thead><tr><th>Lead ID</th><th>Restaurant</th><th>Locality</th><th>Email Subject</th><th>Observed Opportunity</th><th>Status</th><th>Action</th></tr></thead>
+    <tbody>
+      {% for r in rows %}
+      <tr>
+        <td>{{ r.lead_id }}</td>
+        <td><a href="{{ url_for('lead_detail', restaurant_id=r.restaurant_id) }}">{{ r.restaurant_name }}</a></td>
+        <td>{{ r.locality_name }}</td>
+        <td>{{ r.email_subject }}</td>
+        <td>{{ r.observed_opportunity }}</td>
+        <td><span class="badge badge-info">{{ r.draft_status }}</span></td>
+        <td><a class="btn btn-sm btn-primary" href="{{ url_for('lead_detail', restaurant_id=r.restaurant_id) }}">Compose / Edit</a></td>
+      </tr>
+      {% else %}<tr><td colspan="7" class="empty-state">No sales pitches generated yet.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+
+{% elif section == 'coverage' %}
+  <table>
+    <thead><tr><th>Pos</th><th>Area ID</th><th>Locality</th><th>Zone</th><th>Cycle</th><th>Status</th><th>Discovered</th><th>Qualified</th><th>Owners Direct</th><th>Rotation Order</th></tr></thead>
+    <tbody>
+      {% for r in rows %}
+      <tr>
+        <td>{{ r.rotation_position }}</td>
+        <td>{{ r.area_id }}</td>
+        <td><strong>{{ r.name }}</strong></td>
+        <td>{{ r.zone }}</td>
+        <td>{{ r.rotation_cycle }}</td>
+        <td><span class="badge {{ 'badge-ok' if r.coverage_status == 'COMPLETED' else 'badge-info' }}">{{ r.coverage_status }}</span></td>
+        <td>{{ r.total_businesses_discovered }}</td>
+        <td>{{ r.total_qualified_leads }}</td>
+        <td>{{ r.direct_owner_contacts }}</td>
+        <td>
+          <form method="post" style="display:flex;gap:4px;margin:0;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="area_id" value="{{ r.area_id }}">
+            <input type="number" name="rotation_position" value="{{ r.rotation_position }}" style="width:64px;padding:3px 6px;">
+            <button type="submit" class="btn btn-sm">Move</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+{% elif section == 'activity' %}
+  <table>
+    <thead><tr><th>Timestamp</th><th>Run ID</th><th>Stage</th><th>Model</th><th>Status</th><th>Duration (s)</th><th>Tokens</th><th>Error</th></tr></thead>
+    <tbody>
+      {% for r in rows %}
+      <tr>
+        <td>{{ r.created_at }}</td>
+        <td>{{ r.run_id or '—' }}</td>
+        <td>{{ r.stage_name }}</td>
+        <td>{{ r.model_name or '—' }}</td>
+        <td><span class="badge {{ 'badge-ok' if r.status == 'SUCCESS' else 'badge-err' }}">{{ r.status }}</span></td>
+        <td>{{ '%.1f'|format(r.duration_seconds) if r.duration_seconds else '—' }}</td>
+        <td>{{ r.total_tokens or '—' }}</td>
+        <td>{{ r.error_message or '' }}</td>
+      </tr>
+      {% else %}<tr><td colspan="8" class="empty-state">No Antigravity execution logs yet.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+{% endif %}
+</div>
+{% endblock %}

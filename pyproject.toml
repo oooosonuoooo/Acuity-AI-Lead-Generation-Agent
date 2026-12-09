@@ -1,0 +1,24 @@
+[project]
+name = "acuity-ai-lead-generation-agent"
+version = "1.0.0"
+description = "Autonomous Restaurant Business Intelligence and Lead Generation Agent for Acuity Software Services Pvt. Ltd."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "Flask>=3.0",
+    "waitress>=3.0",
+    "openpyxl>=3.1",
+    "pydantic>=2.7",
+    "PyYAML>=6.0",
+    "requests>=2.31",
+    "beautifulsoup4>=4.12",
+    "APScheduler>=3.10",
+    "google-auth>=2.25",
+    "google-auth-oauthlib>=1.2",
+    "google-api-python-client>=2.120",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q"

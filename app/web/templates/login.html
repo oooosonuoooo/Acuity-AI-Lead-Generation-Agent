@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign In — Acuity AI Lead Generation Agent</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/acuity.css') }}">
+</head>
+<body style="display:flex;align-items:center;justify-content:center;min-height:100vh;padding:16px;background:var(--navy);">
+  <div class="card" style="width:100%;max-width:400px;">
+    <h2 style="margin:0 0 4px;">Acuity AI Lead Dashboard</h2>
+    <p style="margin:0 0 14px;color:var(--text-muted);font-size:13px;">Acuity Software Services Pvt. Ltd. — Local Network Portal</p>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for cat, msg in messages %}
+        <div class="flash flash-{{ 'err' if cat == 'err' else 'ok' }}">{{ msg }}</div>
+      {% endfor %}
+    {% endwith %}
+    <form method="post" action="{{ url_for('login') }}" style="display:flex;flex-direction:column;gap:10px;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label style="font-size:12px;font-weight:600;">Username
+        <input type="text" name="username" required autocomplete="username" style="width:100%;margin-top:4px;">
+      </label>
+      <label style="font-size:12px;font-weight:600;">Password
+        <input type="password" name="password" required autocomplete="current-password" style="width:100%;margin-top:4px;">
+      </label>
+      <button type="submit" class="btn btn-primary" style="justify-content:center;margin-top:6px;">Sign In</button>
+    </form>
+  </div>
+</body>
+</html>
