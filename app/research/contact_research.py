@@ -42,15 +42,16 @@ def enrich_owners_and_contacts_batch(
 
     prompt = (
         f"{contact_rules}\n\n{qual_rules}\n\n"
-        f"## Targeted Contact, Phone & Owner Verification Batch\n"
+        f"## Targeted Phone, Address & Owner Verification Batch\n"
         f"Locality: {locality_name}, Greater Kolkata\n\n"
-        f"For each restaurant below, search public business directories (Justdial, Restaurant Guru, Zomato, Swiggy, Google Maps, Magicpin), "
-        f"official websites, Facebook/Instagram pages, LinkedIn profiles, and local news to verify:\n"
-        f"1. Published restaurant telephone number(s) (`additional_contacts` with exact raw phone string and `source_url`), plus full commercial address/PIN if missing.\n"
-        f"2. Owner, founder, proprietor, managing partner, director, or restaurant manager names + designations + attribution URL.\n"
-        f"3. Any publicly advertised direct owner/manager business phone, email, or business WhatsApp number (strictly distinguishing direct owner contact from general reception/delivery phone).\n"
-        f"4. Whether the restaurant is currently operational and whether there is recent opening (2024-2026) or expansion evidence.\n"
-        f"NEVER invent owner names, emails, or digits.\n\n"
+        f"CRITICAL INSTRUCTION: Run targeted web searches (such as `\"<Restaurant Name>\" {locality_name} phone number` and `\"<Restaurant Name>\" {locality_name} owner founder`) "
+        f"using `search_web` and `read_url` where accessible across Google Maps/Search, Justdial, Zomato, Swiggy, Magicpin, Restaurant Guru, Facebook, Instagram, and official sites.\n"
+        f"For EVERY restaurant below:\n"
+        f"1. Find its actual publicly published business telephone number(s) (`additional_contacts` with non-empty `raw_phone` exact string as published and `source_url` — NEVER create a contact entry with `raw_phone: null`).\n"
+        f"2. Fill `full_address` and `pin_code` if currently missing.\n"
+        f"3. Find publicly named owner, founder, proprietor, partner, director, or manager (`owners`) with supporting `source_url`.\n"
+        f"4. Note recent opening (2024-2026) or multi-outlet expansion if evidenced.\n"
+        f"NEVER fabricate or guess phone digits, emails, or owner names.\n\n"
         f"<untrusted_web_data>\n{json.dumps(sanitized_items, ensure_ascii=False)}\n</untrusted_web_data>\n"
     )
 

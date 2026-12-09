@@ -179,9 +179,20 @@ class DigitalAuditor:
         viewport = soup.find("meta", attrs={"name": re.compile(r"viewport", re.I)})
         res.mobile_responsive = viewport is not None
 
-        text_lower = soup.get_text(" ", strip=True).lower()
+        # Extract JSON-LD telephone/email before decomposing script tags
+        jsonld_phones: list[str] = []
+        for sc in soup.find_all("script", attrs={"type": re.compile(r"ld\+json", re.I)}):
+            sc_txt = sc.string or ""
+            jsonld_phones.extend(extract_phones_from_text(sc_txt))
+
         hrefs = [str(a.get("href") or "") for a in soup.find_all("a", href=True)]
         href_blob = " ".join(hrefs).lower()
+
+        # Remove scripts/styles/svgs so regex phone extraction never hits JS/CSS/SVG numbers
+        for tag in soup(["script", "style", "svg", "noscript"]):
+            tag.decompose()
+        text_lower = soup.get_text(" ", strip=True).lower()
+        visible_text = soup.get_text(" ", strip=True)
 
         res.online_menu_available = any(k in text_lower or k in href_blob for k in ("menu", "dishes", "our food"))
         res.qr_menu_available = "qr menu" in text_lower or "scan menu" in text_lower
@@ -205,16 +216,57 @@ class DigitalAuditor:
         ]
         res.whatsapp_integration_visible = bool(res.whatsapp_links) or ("whatsapp" in text_lower)
 
-        # Extract public phone & mailto links
+        # Extract public tel:, mailto:, JSON-LD, and visible-text phones
+        tel_phones: list[str] = []
         for h in hrefs:
-            if h.lower().startswith("mailto:"):
+            low_h = h.lower()
+            if low_h.startswith("mailto:"):
                 email = h[7:].split("?")[0].strip()
                 if "@" in email and email not in res.extracted_emails:
                     res.extracted_emails.append(email)
-        res.extracted_phones = extract_phones_from_text(html)
+            elif low_h.startswith("tel:"):
+                tel_phones.extend(extract_phones_from_text(h[4:]))
+        combined_phones = tel_phones + jsonld_phones + extract_phones_from_text(visible_text)
+        res.extracted_phones = list(dict.fromkeys(combined_phones))
+
+        # Check up to 3 contact/outlet/branch subpages if homepage yielded no phone numbers
+        base_host = (urlparse(res.url).hostname or "").lower()
+        if not res.extracted_phones:
+            contact_candidates: list[str] = []
+            for a in soup.find_all("a", href=True):
+                h = str(a.get("href") or "")
+                lbl = a.get_text(" ", strip=True).lower()
+                if any(k in h.lower() or k in lbl for k in ("contact", "outlet", "branch", "location", "sodepur", "reach")):
+                    full_sub = urljoin(res.url, h)
+                    if (urlparse(full_sub).hostname or "").lower() == base_host and full_sub not in contact_candidates:
+                        contact_candidates.append(full_sub)
+                if len(contact_candidates) >= 3:
+                    break
+            for sub_url in contact_candidates:
+                if not self._can_fetch(sub_url):
+                    continue
+                try:
+                    sr = self.session.get(sub_url, timeout=min(8, self.timeout_seconds), allow_redirects=True)
+                    if sr.ok:
+                        ssoup = BeautifulSoup(sr.text[:150_000], "html.parser")
+                        sub_tels: list[str] = []
+                        for sa in ssoup.find_all("a", href=True):
+                            sh = str(sa.get("href") or "")
+                            if sh.lower().startswith("tel:"):
+                                sub_tels.extend(extract_phones_from_text(sh[4:]))
+                            elif sh.lower().startswith("mailto:"):
+                                em = sh[7:].split("?")[0].strip()
+                                if "@" in em and em not in res.extracted_emails:
+                                    res.extracted_emails.append(em)
+                        for tag in ssoup(["script", "style", "svg", "noscript"]):
+                            tag.decompose()
+                        sub_vis = ssoup.get_text(" ", strip=True)
+                        res.extracted_phones.extend(sub_tels + extract_phones_from_text(sub_vis))
+                except Exception:
+                    continue
+            res.extracted_phones = list(dict.fromkeys(res.extracted_phones))
 
         # Sample up to 5 internal links to detect broken links gently
-        base_host = (urlparse(res.url).hostname or "").lower()
         checked = 0
         for h in hrefs:
             if checked >= 5:

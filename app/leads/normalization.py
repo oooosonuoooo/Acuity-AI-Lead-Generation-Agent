@@ -92,13 +92,13 @@ def normalize_phone(raw_phone: str | None) -> str | None:
     raw = str(raw_phone).strip()
     if not raw:
         return None
-    # Reject obviously masked/placeholder numbers like 98XXXXXX10
+    # Reject obviously masked/placeholder or all-identical-digit numbers like 9999999999
     if re.search(r"[xX*]{3,}", raw):
         return None
 
     has_plus = raw.startswith("+")
     digits = re.sub(r"\D", "", raw)
-    if not digits:
+    if not digits or len(set(digits[-10:])) <= 2:
         return None
 
     # Toll-free Indian numbers

@@ -471,6 +471,16 @@ class ResearchPipeline:
         for cand in candidates:
             if is_permanently_closed(cand.operational_status):
                 continue
+            # Promote official website URL if AI placed it inside contact/evidence source_url
+            if not cand.official_website:
+                for url_cand in [c.source_url for c in cand.contacts] + [
+                    e.original_source_url for e in cand.evidence
+                ]:
+                    if url_cand:
+                        resolved_cand = self.url_resolver.resolve(url_cand)
+                        if is_official_website(resolved_cand):
+                            cand.official_website = resolved_cand
+                            break
             # Resolve URL & probe official website deterministically first (zero AI tokens)
             if cand.official_website:
                 resolved_site = self.url_resolver.resolve(cand.official_website)
